@@ -1,10 +1,8 @@
 package cat.copernic.demo.service;
 
 import java.util.List;
-
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
 import cat.copernic.demo.entities.Client;
 import cat.copernic.demo.entities.Reserva;
 import cat.copernic.demo.entities.Usuari;
@@ -14,6 +12,10 @@ import cat.copernic.demo.repository.ReservaRepository;
 import cat.copernic.demo.repository.UsuariRepository;
 import cat.copernic.demo.repository.VehicleRepository;
 
+/**
+ * Servei que gestiona la lògica de negoci de les reserves.
+ * Inclou validacions de dades, gestió de disponibilitat i processament d'anul·lacions.
+ */
 @Service
 public class ReservaService {
 
@@ -22,24 +24,32 @@ public class ReservaService {
     private final ClientRepository clientRepository;
     private final VehicleRepository vehicleRepository;
     
-
-    public ReservaService(ReservaRepository reservaRepository, ClientRepository clientRepository, VehicleRepository vehicleRepository, UsuariRepository usuariRepository) {
+    /**
+     * Constructor per injectar els repositoris de dades.
+     */
+    public ReservaService(ReservaRepository reservaRepository, ClientRepository clientRepository, VehicleRepository vehicleRepository) {
         this.reservaRepository = reservaRepository;
         this.clientRepository = clientRepository;
         this.vehicleRepository = vehicleRepository;
         this.usuariRepository = usuariRepository;
     }
 
+    /**
+     * Obté totes les reserves registrades al sistema.
+     * @return Llista completa de reserves.
+     */
     public List<Reserva> findAll() {
         return reservaRepository.findAll();
     }
 
     /**
-     * Filtra les reserves segons els paràmetres proporcionats
-     * @param idReserva
-     * @param emailClient
-     * @param matriculaVehicle
-     * @return
+     * Filtra les reserves aplicant validacions de format als paràmetres d'entrada.
+     * 
+     * @param idReservaInput ID en format String per ser validat.
+     * @param emailClient Email del client a cercar.
+     * @param matriculaVehicle Matrícula del vehicle a cercar.
+     * @return Llista de reserves filtrades.
+     * @throws IllegalArgumentException Si algun dels formats d'entrada no és vàlid.
      */
     public List<Reserva> filtrarReserves(
             String idReservaInput,
@@ -60,11 +70,10 @@ public class ReservaService {
             throw new IllegalArgumentException("Email del client no és vàlid");
         }
 
-        if (matriculaVehicle != null && !matriculaVehicle.isBlank() &&!matriculaVehicle.matches("^[0-9A-Z\\-]{4,10}$")) {
+        if (matriculaVehicle != null && !matriculaVehicle.isBlank() && !matriculaVehicle.matches("^[0-9A-Z\\-]{4,10}$")) {
             throw new IllegalArgumentException("La matrícula del vehicle no és correcta");
         }
 
-        
         if (idReservaInput != null && !idReservaInput.isBlank()) {
             idReserva = Long.parseLong(idReservaInput);
         }
@@ -79,9 +88,10 @@ public class ReservaService {
     }
 
     /**
-     * Funcio auxiliar per netejar el text d'entrada eliminar espais i convertir a majuscules
-     * @param valor
-     * @return
+     * Neteja el text d'entrada eliminant espais innecessaris i convertint-lo a majúscules.
+     * 
+     * @param valor El text original.
+     * @return El text processat o null si estava buit.
      */
     private String netejarText(String valor) {
         if (valor == null) return null;
@@ -90,13 +100,14 @@ public class ReservaService {
     }
 
     /**
-     * Crear una nova reserva 
-     * @param reserva
-     * @return
+     * Crea una nova reserva verificant l'existència del client/vehicle i evitant solapaments de dates.
+     * 
+     * @param reserva L'objecte reserva a guardar.
+     * @param emailClient Email de l'usuari que fa la reserva.
+     * @throws RuntimeException Si hi ha errors de dades o el vehicle ja està ocupat.
      */
-    public void crearReserva(Reserva reserva, String identificadorUsuario) {
-        Client client = clientRepository.findByEmail(identificadorUsuario); 
-        
+    public void crearReserva(Reserva reserva, String emailClient) {
+        Client client = clientRepository.findByEmail(emailClient);
         if (client == null) {
             // 1. Busco el objeto Usuari para obtener el DNI y los datos base
             // (Asumo que tienes un usuariRepository o similar)
@@ -116,16 +127,26 @@ public class ReservaService {
             clientRepository.save(client); 
         }
 
-        // 3. Busco el vehículo
         Vehicle vehicle = vehicleRepository.findByMatricula(reserva.getVehicle().getMatricula());
         if (vehicle == null) throw new RuntimeException("Vehicle no trobat");
 
-        // 4. Asigno y guardo
+        boolean ocupado = reservaRepository.findAll().stream()
+            .filter(r -> r.getVehicle().getMatricula().equals(vehicle.getMatricula()) && !r.isAnulada())
+            .anyMatch(r -> (reserva.getDataInici().isBefore(r.getDataFi()) && reserva.getDataFi().isAfter(r.getDataInici())));
+
+        if (ocupado) {
+            throw new RuntimeException("El vehicle ja està ocupat en aquestes dates");
+        }
+
         reserva.setClient(client);
         reserva.setVehicle(vehicle);
         reservaRepository.save(reserva);
     }
 
+    /**
+     * Actualitza la informació d'una reserva existent.
+     * @param reserva Objecte amb les noves dades.
+     */
     public void editarReserva(Reserva reserva) {
         Reserva existing = reservaRepository.findById(reserva.getId())
                 .orElseThrow(() -> new RuntimeException("Reserva no encontrada"));
@@ -139,7 +160,14 @@ public class ReservaService {
         reservaRepository.save(existing);
     }
 
-
+    /**
+     * Anul·la una reserva, allibera el vehicle i registra el motiu de la cancel·lació.
+     * Aquest mètode s'executa dins d'una transacció.
+     * 
+     * @param idReserva ID de la reserva a cancel·lar.
+     * @param motiu Explicació de la baixa.
+     * @param percentatgeRetorn Percentatge econòmic que es torna al client.
+     */
    @Transactional
     public void anularReserva(Long idReserva, String motiu, double percentatgeRetorn) {
         Reserva reserva = reservaRepository.findById(idReserva)
@@ -156,13 +184,9 @@ public class ReservaService {
         Vehicle vehicle = reserva.getVehicle();
         if (vehicle != null) {
             vehicle.setDisponible(true);
-            
             vehicleRepository.save(vehicle);
         }
 
         reservaRepository.save(reserva);
-
-        
     }
-
 }

@@ -18,20 +18,46 @@ import cat.copernic.demo.repository.LocalitzacioRepository;
 import cat.copernic.demo.service.UsuariService;
 import cat.copernic.demo.service.VehicleService;
 
+/**
+ * Controlador encarregat de gestionar les operacions relacionades amb els vehicles.
+ * Proporciona funcionalitats per llistar, filtrar, crear, editar i eliminar vehicles
+ * del sistema.
+ */
 @Controller
 public class VehicleController {
 
-    private final UsuariService usuariService;
+    /** Servei per a la lògica de negoci dels vehicles. */
     private final VehicleService vehicleService;
+    
+    /** Repositori per accedir a les dades de localització. */
     private final LocalitzacioRepository localitzacioRepository;
 
-    public VehicleController(VehicleService vehicleService, LocalitzacioRepository localitzacioRepository, UsuariService usuariService) {
+    /**
+     * Constructor per a la injecció de dependències.
+     * 
+     * @param vehicleService         el servei de vehicles
+     * @param localitzacioRepository el repositori de localitzacions
+     */
+    public VehicleController(VehicleService vehicleService,
+                             LocalitzacioRepository localitzacioRepository) {
         this.vehicleService = vehicleService;
         this.localitzacioRepository = localitzacioRepository;
         this.usuariService = usuariService;
     }
 
-    //-------------------------------- GESTIÓ VEHICLES --------------------------------
+    /**
+     * Mostra el centre de gestió de vehicles. Permet filtrar la llista de vehicles
+     * segons diversos criteris.
+     * 
+     * @param localitzacioId   ID de la ubicació per filtrar
+     * @param matricula        Matrícula específica per cercar
+     * @param disponible       Estat de disponibilitat per filtrar
+     * @param tipusVehicle     Tipus de vehicle (cotxe, moto, etc.)
+     * @param puntuacioMinima  Filtre per puntuació mínima
+     * @param model            Model de la vista per afegir atributs
+     * @return el nom de la plantilla de la vista de gestió
+     */
+    // Links per a la gestió de vehicles amb filtres
     @GetMapping("/gestioVehicles")
     public String gestioVehicles(
             @RequestParam(required = false) String localitzacioId,
@@ -74,6 +100,12 @@ public class VehicleController {
         return "vehicles/gestio";
     }
 
+    /**
+     * Serveix la imatge d'un vehicle a partir de la seva matrícula.
+     * 
+     * @param matricula la matrícula del vehicle
+     * @return un ResponseEntity que conté l'array de bytes de la imatge
+     */
     // Serveix la foto del vehicle
     @GetMapping("/vehicles/foto/{matricula}")
     @ResponseBody
@@ -87,6 +119,12 @@ public class VehicleController {
         return ResponseEntity.notFound().build();
     }
 
+    /**
+     * Mostra el formulari per registrar un nou vehicle.
+     * 
+     * @param model el model per a la vista
+     * @return el nom de la plantilla del formulari
+     */
     // Formulari nou vehicle
     @GetMapping("/vehicles/nou")
     public String formulariVehicle(Model model) {
@@ -95,6 +133,14 @@ public class VehicleController {
         return "vehicles/form";
     }
 
+    /**
+     * Processa la creació d'un nou vehicle i el guarda al sistema.
+     * 
+     * @param vehicle        l'objecte vehicle amb les dades del formulari
+     * @param fotoFile       el fitxer d'imatge del vehicle
+     * @param localitzacioId l'ID de la localització assignada
+     * @return redirecció a la gestió de vehicles o al formulari en cas d'error
+     */
     // Guardar vehicle (Creació)
     @PostMapping("/vehicles/guardar")
     public String guardarVehicle(
@@ -110,6 +156,14 @@ public class VehicleController {
         return "redirect:/gestioVehicles";
     }
 
+    /**
+     * Processa l'actualització de la informació d'un vehicle existent.
+     * 
+     * @param vehicle        l'objecte vehicle amb les dades actualitzades
+     * @param fotoFile       el nou fitxer d'imatge (opcional)
+     * @param localitzacioId l'ID de la nova localització assignada
+     * @return redirecció a la gestió de vehicles
+     */
     // Editar vehicle (Actualització)
     @PostMapping("/vehicles/editar")
     public String editarVehicle(
@@ -125,6 +179,13 @@ public class VehicleController {
         return "redirect:/gestioVehicles";
     }
 
+    /**
+     * Actualitza l'estat de disponibilitat d'un vehicle.
+     * 
+     * @param matricula  la matrícula del vehicle a modificar
+     * @param disponible el nou estat de disponibilitat
+     * @return redirecció a la gestió de vehicles
+     */
     // Canviar disponibilitat
     @PostMapping("/vehicles/disponible")
     public String canviarDisponibilitat(
@@ -135,6 +196,12 @@ public class VehicleController {
         return "redirect:/gestioVehicles";
     }
 
+    /**
+     * Elimina un vehicle del sistema a partir de la seva matrícula.
+     * 
+     * @param matricula la matrícula del vehicle a eliminar
+     * @return redirecció a la gestió de vehicles
+     */
     // Eliminar vehicle
     @PostMapping("/vehicles/eliminar")
     public String eliminarVehicle(@RequestParam String matricula) {
