@@ -1,12 +1,17 @@
 package cat.copernic.demo.controller;
 
+import java.util.List;
+
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 import cat.copernic.demo.entities.Incidencia;
+import cat.copernic.demo.entities.Usuari;
 import cat.copernic.demo.entities.Vehicle;
+import cat.copernic.demo.repository.IncidenciaRepository;
 import cat.copernic.demo.service.IncidenciaService;
+import cat.copernic.demo.service.UsuariService;
 import cat.copernic.demo.service.VehicleService;
 import cat.copernic.demo.service.LocalitzacioService;
 import java.io.IOException;
@@ -20,6 +25,8 @@ import java.io.IOException;
 @RequestMapping("/incidencies")
 public class IncidenciaController {
 
+    private final IncidenciaRepository incidenciaRepository;
+    private final UsuariService usuariService;
     private final IncidenciaService incidenciaService;
     private final VehicleService vehicleService;
     private final LocalitzacioService localitzacioService;
@@ -49,11 +56,35 @@ public class IncidenciaController {
      */
     @GetMapping("/gestio")
     public String mostrarGestioIncidencies(Model model, 
-                                          @RequestParam(required = false) String localitzacioId,
-                                          @RequestParam(required = false) String matricula) {
-        model.addAttribute("vehicles", vehicleService.filtrarVehicles(localitzacioId, matricula, null, null, null));
-        model.addAttribute("incidencies", incidenciaService.findAll());
-        model.addAttribute("localitzacions", localitzacioService.llistarTotes());
+                                        @RequestParam(required = false) String localitzacioId,
+                                        @RequestParam(required = false) String matricula) {
+        
+        Usuari actual = usuariService.getCurrentUser();
+        model.addAttribute("currentUser", actual);
+
+        // Filtrat segons rol
+        if (actual.getRol().name().equals("AGENT")) {
+            
+            // L'AGENT només pot veure les seves pròpies incidències
+            String dniAgent = actual.getDni();
+            model.addAttribute("incidencies", incidenciaRepository.findByAgentDni(dniAgent));
+            
+            // L'AGENT només pot veure els vehicles assignats a ell
+            model.addAttribute("vehicles", vehicleService.filtrarVehicles(null, null, null, null, null)
+                .stream().filter(v -> v.getLocalitzacio().getAgent() != null && 
+                                    v.getLocalitzacio().getAgent().getDni().equals(dniAgent))
+                .toList());
+                
+            // L'AGENT no necessita veure les localitzacions
+            model.addAttribute("localitzacions", List.of()); 
+        } 
+        else {
+            // L'ADMIN pot veure totes les incidències i vehicles
+            model.addAttribute("vehicles", vehicleService.filtrarVehicles(localitzacioId, matricula, null, null, null));
+            model.addAttribute("incidencies", incidenciaService.findAll());
+            model.addAttribute("localitzacions", localitzacioService.llistarTotes());
+        }
+        
         return "Incidencies/gestioIncidencies"; 
     }
     

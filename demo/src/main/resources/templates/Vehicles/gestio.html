@@ -3,36 +3,19 @@
 <head>
     <meta charset="UTF-8">
     <title>Nothingan Pri - Gestió de Vehicles</title>
-    <link rel="stylesheet" th:href="@{/vehicles/vehicles.css}">
+    <link rel="stylesheet" th:href="@{/css/vehicles/vehicles.css}">
 </head>
 <body>
+    <!-------------------------------- CAPÇALERA --------------------------------> 
+    <header th:replace="~{layout/header :: capcalera}"></header>
 
-<header class="main-header">
-    <div class="top-row">
-        <div class="app-title">
-                <a th:href="@{/}" class="home-link">Nothingan Pri</a>
-        </div>
-        <div class="user-profile">
-            <span>Nom Admin</span>
-            <i>👤</i>
-        </div>
-    </div>
 
-    <nav class="nav-links-secondary">
-        <a href="/validarClients">Validar Clients</a>
-        <a href="/gestioAgents">Gestió d'Agents</a>
-        <a href="/incidencies/gestio">Gestió Incidències</a>
-        <a href="/gestioReserves">Gestió Reserves</a>
-        <a th:href="@{/gestioVehicles}" aria-current="page">Gestió Vehicles</a>
-        <a th:href="@{/localitzacions/gestio}">Gestió Localitzacions</a>
-    </nav>
-</header>
-
-<!-- Barra de busquedes i filtres adaptada per Gestió de Vehicles -->
+<!-------------------------------- FILTRE I CERCA -------------------------------->
 <div class="search-bar-container">
     <form th:action="@{/gestioVehicles}" method="get" class="filter-form">
         
-        <select name="localitzacioId">
+        <!---- Filtre per localització segons rol ---->
+        <select name="localitzacioId" th:if="${currentUser.rol.name() == 'ADMIN'}">
             <option value="">Totes les localitzacions</option>
             <option th:each="l : ${localitzacions}" 
                     th:value="${l.CodiPostal}" 
@@ -41,14 +24,17 @@
             </option>
         </select>
 
-        <input type="text" name="matricula" placeholder="Matrícula" th:value="${param.matricula}">
+        <!---- Filtre per localització per agents ---->
+        <input type="hidden" name="localitzacioId" th:if="${currentUser.rol.name() == 'AGENT'}" th:value="${localitzacions[0].CodiPostal}">
 
+        <!---- Altres filtres ---->
         <select name="disponible">
             <option value="">Disponibilitat (Tots)</option>
             <option value="true" th:selected="${param.disponible == 'true'}">Disponible</option>
             <option value="false" th:selected="${param.disponible == 'false'}">No disponible</option>
         </select>
 
+        <!---- Filtre per tipus de vehicle ---->
         <select name="tipusVehicle">
             <option value="">Tipus vehicle</option>
                 <option value="City" th:selected="${param.tipusVehicle == 'city'}">City / Turisme</option>
@@ -61,6 +47,7 @@
                 <option value="Tank" th:selected="${param.tipusVehicle == 'Tank'}">Carro de combate</option>
         </select>
 
+        <!---- Filtre per puntuació mínima ---->
         <input type="number" name="puntuacioMinima" placeholder="Punts" min="0" max="10" th:value="${param.puntuacioMinima}">
 
         <button type="submit" class="btn-search">Buscar</button>
@@ -68,10 +55,12 @@
     </form>
 </div>
 
-<div class="actions-bar">
+<!-------------------------------- BOTÓ AFEGIR VEHICLE (ADMIN) -------------------------------->
+<div class="actions-bar" th:if="${currentUser.rol.name() == 'ADMIN'}">
     <a th:href="@{/vehicles/nou}" class="btn-add">Afegir vehicle</a>
 </div>
 
+<!-------------------------------- LLISTA DE VEHICLES -------------------------------->
 <main class="vehicle-list-container">
     <div class="vehicle-card" th:each="v : ${vehicles}">
         <div class="vehicle-image">
@@ -122,17 +111,20 @@
                     Editar
                 </button>
 
+                <!-------------------------------- BOTÓ ELIMINAR VEHICLE (ADMIN) -------------------------------->
                 <form th:action="@{/vehicles/eliminar}" method="post" style="display:inline;"
-                      onsubmit="return confirm('Segur que vols eliminar aquest vehicle?')">
+                    th:if="${currentUser.rol.name() == 'ADMIN'}"
+                    onsubmit="return confirm('Segur que vols eliminar aquest vehicle?')">
                     <input type="hidden" name="matricula" th:value="${v.matricula}">
                     <button type="submit" class="btn-delete">Eliminar</button>
                 </form>
+
             </div>
         </div>
     </div>
 </main>
 
-<!-- Modal editar vehicle -->
+<!-------------------------------- MODAL EDITAR VEHICLE -------------------------------->
 <div id="editVehicleModal" class="modal-overlay" aria-hidden="true">
     <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
         <span class="modal-close" id="modalClose">✖</span>
@@ -166,8 +158,15 @@
             <label>Puntuació</label>
             <input type="number" id="modalPuntuacio" name="puntuacio" min="0" max="10">
 
+            <!-------------------------------- LOCALITZACIÓ SEGONS ROL -------------------------------->
             <label>Localització</label>
-            <select name="localitzacioId" id="modalLocalitzacio" required>
+            <div th:if="${currentUser.rol.name() == 'AGENT'}">
+                <p th:text="${localitzacions[0].nom}" style="font-weight: bold;"></p>
+                <input type="hidden" name="localitzacioId" th:value="${localitzacions[0].CodiPostal}">
+            </div>
+
+            <!-------------------------------- LOCALITZACIÓ ADMIN -------------------------------->
+            <select name="localitzacioId" id="modalLocalitzacio" required th:if="${currentUser.rol.name() == 'ADMIN'}">
                 <option th:each="l : ${localitzacions}" 
                         th:value="${l.CodiPostal}" 
                         th:text="${l.nom}">

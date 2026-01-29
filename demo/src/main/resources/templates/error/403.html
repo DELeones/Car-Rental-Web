@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="ca" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Accés Restringit - Nothingan Pri</title>
+    <style>
+        :root {
+            --color-dark-header: #363636;
+            --color-light-green: #e3f5d5;
+            --color-medium-green-border: #9acd32;
+            --color-background-pattern: #f4f4f9; 
+            --color-text-dark: #333;
+            --color-error-red: #b02a37;
+        }
+
+        body {
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            margin: 0;
+            background-color: var(--color-background-pattern);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            color: var(--color-text-dark);
+        }
+
+        .error-container {
+            background-color: white;
+            border: 1px solid #ddd;
+            border-top: 5px solid var(--color-dark-header);
+            border-radius: 4px;
+            padding: 40px;
+            max-width: 500px;
+            width: 90%;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+        }
+
+        .error-header {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid #eee;
+        }
+
+        .error-code {
+            font-size: 1.2em;
+            font-weight: bold;
+            color: var(--color-error-red);
+            background: #fdf2f2;
+            padding: 4px 12px;
+            border-radius: 4px;
+            border: 1px solid #f5c2c7;
+        }
+
+        h2 {
+            margin: 0;
+            font-size: 1.4em;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--color-dark-header);
+        }
+
+        .info-card {
+            background-color: var(--color-light-green);
+            border: 1px solid var(--color-medium-green-border);
+            padding: 20px;
+            border-radius: 4px;
+            margin: 20px 0;
+        }
+
+        p {
+            margin: 0;
+            line-height: 1.6;
+            font-size: 0.95em;
+            color: #444;
+        }
+
+        .btn-return {
+            background-color: var(--color-dark-header);
+            color: white;
+            text-decoration: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            font-size: 0.9em;
+            font-weight: 600;
+            display: inline-block;
+            transition: opacity 0.2s;
+            margin-top: 10px;
+        }
+
+        .btn-return:hover {
+            opacity: 0.9;
+        }
+
+        .footer-note {
+            margin-top: 25px;
+            font-size: 0.8em;
+            color: #888;
+            text-align: left;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="error-container">
+        <div class="error-header">
+            <span class="error-code">ERROR 403</span>
+            <h2>Accés Restringit</h2>
+        </div>
+        
+        <p>S'ha denegat la sol·licitud d'accés al recurs. El seu perfil d'usuari no disposa dels privilegis d'autorització necessaris per consultar aquesta secció.</p>
+
+        <div class="info-card">
+            <p><strong>Detalls del sistema:</strong><br>
+            Recurs protegit per protocols de seguretat de flota. Si creu que es tracta d'un error, contacti amb l'administrador.</p>
+        </div>
+
+        <a th:href="@{/}" class="btn-return">TORNAR AL TAULLELL</a>
+        
+        <div class="footer-note">
+            Nothingan Pri &copy; 2026 | Sistema de Gestió de Logística
+        </div>
+    </div>
+    
+</body>
+</html>

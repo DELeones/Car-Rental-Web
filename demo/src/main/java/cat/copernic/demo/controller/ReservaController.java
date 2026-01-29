@@ -139,12 +139,15 @@ public class ReservaController {
     public String confirmarReserva(@ModelAttribute Reserva reserva, 
                                 @RequestParam("matricula") String matricula, 
                                 Principal principal) {
-        // Busco o creo el vehículo para asignarlo a la reserva
+        // Jo verifico que l'usuari realment existeixi abans de continuar
+        if (principal == null) {
+            return "redirect:/login";
+        }
+
         cat.copernic.demo.entities.Vehicle v = new cat.copernic.demo.entities.Vehicle();
         v.setMatricula(matricula);
         reserva.setVehicle(v);
 
-        // Guardo usando el service
         reservaService.crearReserva(reserva, principal.getName());
         
         return "redirect:/gestioReserves";

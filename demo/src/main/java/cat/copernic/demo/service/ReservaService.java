@@ -5,9 +5,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import cat.copernic.demo.entities.Client;
 import cat.copernic.demo.entities.Reserva;
+import cat.copernic.demo.entities.Usuari;
 import cat.copernic.demo.entities.Vehicle;
 import cat.copernic.demo.repository.ClientRepository;
 import cat.copernic.demo.repository.ReservaRepository;
+import cat.copernic.demo.repository.UsuariRepository;
 import cat.copernic.demo.repository.VehicleRepository;
 
 /**
@@ -16,7 +18,8 @@ import cat.copernic.demo.repository.VehicleRepository;
  */
 @Service
 public class ReservaService {
-    
+
+    private final UsuariRepository usuariRepository;
     private final ReservaRepository reservaRepository;
     private final ClientRepository clientRepository;
     private final VehicleRepository vehicleRepository;
@@ -28,6 +31,7 @@ public class ReservaService {
         this.reservaRepository = reservaRepository;
         this.clientRepository = clientRepository;
         this.vehicleRepository = vehicleRepository;
+        this.usuariRepository = usuariRepository;
     }
 
     /**
@@ -105,13 +109,26 @@ public class ReservaService {
     public void crearReserva(Reserva reserva, String emailClient) {
         Client client = clientRepository.findByEmail(emailClient);
         if (client == null) {
-            throw new RuntimeException("Client no trobat amb l'email indicat");
+            // 1. Busco el objeto Usuari para obtener el DNI y los datos base
+            // (Asumo que tienes un usuariRepository o similar)
+            Usuari usuari = usuariRepository.findByEmail(identificadorUsuario).orElse(null);
+
+            if (usuari == null) {
+                throw new RuntimeException("Error: Usuari no trobat a la base de dades");
+            }
+
+
+            // 2. Creo el cliente asignando el ID (DNI) manualmente
+            client = new Client();
+            client.setDni(usuari.getDni()); // Aquí le pasas el ID que falta
+            client.setEmail(usuari.getEmail());
+            client.setNom(usuari.getNom());
+            
+            clientRepository.save(client); 
         }
 
         Vehicle vehicle = vehicleRepository.findByMatricula(reserva.getVehicle().getMatricula());
-        if (vehicle == null) {
-            throw new RuntimeException("Vehicle no trobat");
-        }
+        if (vehicle == null) throw new RuntimeException("Vehicle no trobat");
 
         boolean ocupado = reservaRepository.findAll().stream()
             .filter(r -> r.getVehicle().getMatricula().equals(vehicle.getMatricula()) && !r.isAnulada())

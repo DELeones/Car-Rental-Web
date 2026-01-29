@@ -10,8 +10,12 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
+import cat.copernic.demo.entities.Agent;
+import cat.copernic.demo.entities.Localitzacio;
+import cat.copernic.demo.entities.Usuari;
 import cat.copernic.demo.entities.Vehicle;
 import cat.copernic.demo.repository.LocalitzacioRepository;
+import cat.copernic.demo.service.UsuariService;
 import cat.copernic.demo.service.VehicleService;
 
 /**
@@ -38,6 +42,7 @@ public class VehicleController {
                              LocalitzacioRepository localitzacioRepository) {
         this.vehicleService = vehicleService;
         this.localitzacioRepository = localitzacioRepository;
+        this.usuariService = usuariService;
     }
 
     /**
@@ -62,13 +67,36 @@ public class VehicleController {
             @RequestParam(required = false) Integer puntuacioMinima,
             Model model) {
 
-        // Si tots els filtres estan buits, llistem tot; si no, filtrem.
-        List<Vehicle> vehicles = vehicleService.filtrarVehicles(
-            localitzacioId, matricula, disponible, tipusVehicle, puntuacioMinima
-        );
+        Usuari actual = usuariService.getCurrentUser();
+        List<Vehicle> vehicles;
+
+        // Si l'usuari és un AGENT, només pot veure els vehicles de la seva localització assignada
+        if (actual.getRol().name().equals("AGENT")) {
+            
+            // Obtenim la localització de l'agent actual
+            Localitzacio loc = localitzacioRepository.findByAgent((Agent) actual);
+            String laMevaLoc = (loc != null) ? loc.getCodiPostal() : "NO_LOC";
+
+            // Filtrar vehicles només per la localització de l'agent
+            vehicles = vehicleService.filtrarVehicles(
+                laMevaLoc, matricula, disponible, tipusVehicle, puntuacioMinima
+            );
+            
+            // Passar només la seva localització a la vista
+            model.addAttribute("localitzacions", loc != null ? List.of(loc) : List.of());
+        } 
+        else {
+
+            // Usuari ADMIN: pot veure tots els vehicles amb els filtres aplicats
+            vehicles = vehicleService.filtrarVehicles(
+                localitzacioId, matricula, disponible, tipusVehicle, puntuacioMinima
+            );
+            model.addAttribute("localitzacions", localitzacioRepository.findAll());
+        }
 
         model.addAttribute("vehicles", vehicles);
-        model.addAttribute("localitzacions", localitzacioRepository.findAll());
+        model.addAttribute("currentUser", actual);
+        
         return "vehicles/gestio";
     }
 

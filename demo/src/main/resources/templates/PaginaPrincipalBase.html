@@ -3,28 +3,12 @@
 <head>
     <meta charset="UTF-8">
     <title>Nothingan Pri - Gestió de Vehicles</title>
-    <link rel="stylesheet" th:href="@{/vehicles/vehicles.css}">
+    <link rel="stylesheet" th:href="@{/css/vehicles/vehicles.css}">
 </head>
 <body>
 
-<header class="main-header">
-    <div class="top-row">
-        <div class="app-title">Nothingan Pri</div>
-        <div class="user-profile">
-            <span>Nom Admin</span>
-            <i>👤</i>
-        </div>
-    </div>
-
-    <nav class="nav-links-secondary">
-            <a th:href="@{/validarClients}">Validar Clients</a>
-            <a th:href="@{/gestioAgents}" >Gestió d'Agents</a>
-            <a th:href="@{/incidencies/gestio}">Gestió Incidències</a>
-            <a th:href="@{/gestioReserves}">Gestió Reserves</a>
-            <a th:href="@{/gestioVehicles}">Gestió Vehicles</a>
-            <a th:href="@{/localitzacions/gestio}">Gestió Localitzacions</a>
-    </nav>
-</header>
+    <!------------------------- HEADER ------------------------->
+    <header th:replace="~{layout/header :: capcalera}"></header>
 
 <!-- Barra de busquedes i filtres adaptada per Gestió de Vehicles -->
     <div class="search-bar-container">
@@ -92,12 +76,30 @@
             </div>
 
              <!-- BOTÓ RESERVAR -->
-            <button type="button" class="btn-reserve"
-                    th:attr="data-matricula=${v.matricula},
-                                data-model=${v.model},
-                                data-preu=${v.preu}">
-                Reservar
-            </button>
+            <th:block sec:authorize="isAnonymous()">
+                <a th:href="@{/login}" class="btn-reserve" style="text-decoration: none; display: inline-block; text-align: center;">
+                    Reservar (Inicia sessió)
+                </a>
+            </th:block>
+
+            <th:block sec:authorize="isAuthenticated()">
+                <th:block sec:authorize="hasRole('NO_REGISTRAT')">
+                    <button type="button" class="btn-reserve" 
+                            style="opacity: 0.5; cursor: not-allowed; pointer-events: none;" 
+                            title="Pendent de validació">
+                        Reservar (Pendent de validació)
+                    </button>
+                </th:block>
+
+                <th:block sec:authorize="!hasRole('NO_REGISTRAT')">
+                    <button type="button" class="btn-reserve"
+                            th:attr="data-matricula=${v.matricula},
+                                    data-model=${v.model},
+                                    data-preu=${v.preu}">
+                        Reservar
+                    </button>
+                </th:block>
+            </th:block>
         </div>
     </div>
 </main>

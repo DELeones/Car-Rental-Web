@@ -1,9 +1,14 @@
 package cat.copernic.demo.service;
 
+import cat.copernic.demo.entities.Agent;
 import cat.copernic.demo.entities.Usuari;
 import cat.copernic.demo.entities.Usuari.Rol;
 import cat.copernic.demo.repository.UsuariRepository;
+
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -35,6 +40,32 @@ public class UsuariService {
         }
     }
 
+
+    //----------------------------------- SEGURETAT: OBTENIR USUARI ACTUAL -----------------------------------
+    public Usuari getCurrentUser() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+
+        // Busco per email ja que és el que Spring Security posa al 'name' del Principal
+        return usuariRepository.findByEmail(auth.getName()).orElse(null);
+    }
+
+    // --- SEGURETAT: FILTRAR LLISTA D'AGENTS ---
+    public List<Agent> filtrarAgentsPerRol(List<Agent> totsElsAgents) {
+        Usuari actual = getCurrentUser();
+        if (actual == null) return List.of();
+
+        // Si soc ADMIN, ho veig tot
+        if (actual.getRol() == Rol.ADMIN) {
+            return totsElsAgents;
+        }
+        
+        // Si soc AGENT, només em veig a mi mateix
+        return totsElsAgents.stream()
+                .filter(a -> a.getDni().equals(actual.getDni()))
+                .toList();
+    }
+
+    
 
     //----------------------------------- REGISTRE / GUARDAR -----------------------------------
     /**
