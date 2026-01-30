@@ -2,7 +2,6 @@ package cat.copernic.demo.service;
 
 import cat.copernic.demo.entities.Agent;
 import cat.copernic.demo.entities.Localitzacio;
-import cat.copernic.demo.entities.Usuari;
 import cat.copernic.demo.repository.AgentRepository;
 import cat.copernic.demo.repository.LocalitzacioRepository;
 import org.springframework.stereotype.Service;
@@ -58,22 +57,5 @@ public class LocalitzacioService {
             loc.setDisponible(estat);
             localitzacioRepository.save(loc);
         }
-    }
-
-    //----------------------------------- FILTRAR LOCALITZACIONS SEGONS USUARI ACTUAL -----------------------------------
-    public List<Localitzacio> filtrarPerUsuari(Usuari actual) {
-        // Si sóc ADMIN, veig totes les localitzacions
-        if (actual.getRol() == Usuari.Rol.ADMIN) {
-            return llistarTotes();
-        }
-
-        // Si sóc AGENT, busco la meva pròpia localització
-        Agent agent = agentRepository.findById(actual.getDni()).orElse(null);
-        if (agent != null && agent.getLocalitzacio() != null) {
-            return List.of(agent.getLocalitzacio());
-        }
-        
-        // Si no sóc ni ADMIN ni AGENT, no veig res
-        return List.of();
     }
 }

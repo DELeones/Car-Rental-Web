@@ -11,8 +11,32 @@
 </head>
 
 <body>
+
     <!-- =========        CAPÇALERA        ========= -->
-    <header th:replace="~{layout/header :: capcalera}"></header>
+    <header class="main-header">
+
+        <!-- Fila superior: títol de l'aplicació i perfil d'usuari -->
+        <div class="top-row">
+            <div class="app-title">
+                <a th:href="@{/}" class="home-link">Nothingan Pri</a>
+            </div>
+            <div class="user-profile">
+                <span>Nom Admin</span>
+                <i class="fas fa-user-circle">👤</i>
+            </div>
+        </div>
+        
+        <!-- Navegació secundària d'administració -->
+        <nav class="nav-links-secondary">
+            <a th:href="@{/validarClients}" style="background-color: #555;">Validar Clients</a>
+            <a th:href="@{/gestioAgents}" >Gestió d'Agents</a>
+            <a th:href="@{/incidencies/gestio}">Gestió Incidències</a>
+            <a th:href="@{/gestioReserves}">Gestió Reserves</a>
+            <a th:href="@{/gestioVehicles}">Gestió Vehicles</a>
+            <a th:href="@{/localitzacions/gestio}">Gestió Localitzacions</a>
+        </nav>
+
+    </header>
 
 
     <!-- =========        CONTINGUT PRINCIPAL        ========= -->
@@ -53,12 +77,7 @@
             <button type="submit" class="btn-search">Buscar</button>
             <div th:if="${error != null}" style="color: red;" th:text="${error}"></div>
             
-            <button type="button"
-                    class="btn-add-agent"
-                    id="toggleAddClient"
-                    th:if="${currentUser.rol.name() != 'CLIENT'}">
-                Afegir Client
-            </button>
+            <button type="button" class="btn-add-agent" id="toggleAddClient">Afegir Client</button>
 
         </form>
 
@@ -237,22 +256,24 @@
                 <div class="agent-actions">
 
                     <!-- Botó per editar l'agent -->
-                    <button class="btn-edit" type="button"
-                            th:attr="data-dni=${client.dni}, 
-                                    data-nom=${client.nom}, 
-                                    data-email=${client.email},
-                                    data-telefon=${client.telefon},
-                                    data-adreca=${client.adrecaDomicili},
-                                    data-cad-dni=${client.dataCaducitatDni},
-                                    data-cad-llic=${client.dataCaducitatLlicencia}">
+                    <button type="button" 
+                            class="btn-edit"
+                            th:data-dni="${client.dni}"
+                            th:data-nom="${client.nom}"
+                            th:data-email="${client.email}"
+                            th:data-telefon="${client.telefon}"
+                            th:data-adreca="${client.adrecaDomicili}"
+                            th:data-targeta-credit="${client.numeroTargetaCredit}"
+                            th:data-caducitat-llicencia="${client.dataCaducitatLlicencia != null ? #temporals.format(client.dataCaducitatLlicencia, 'yyyy-MM-dd') : ''}"
+                            th:data-caducitat-dni="${client.dataCaducitatDni != null ? #temporals.format(client.dataCaducitatDni, 'yyyy-MM-dd') : ''}"
+                            th:data-tipus-llicencia="${client.tipusLlicencia}">
                         Editar
                     </button>
 
                     
                     <!-- BOTÓ: ELIMINAR AGENT -->
                     <!-- Mostra el modal de confirmació d'eliminació -->
-                    <button th:if="${currentUser.rol.name() != 'CLIENT'}"
-                            class="btn-delete"
+                    <button class="btn-delete"
                             type="button"
                             th:attr="data-dni=${client.dni},
                                     data-nom=${client.nom},
@@ -262,19 +283,20 @@
 
                     <!-- BOTÓ: VALIDAR AGENT -->
                     <!-- Envia la sol·licitud de validació de l'agent -->
-                    <span th:if="${client.rol.name() == 'CLIENT'}" class="badge-validated" style="color: green;">
-                        ✅ Validat
-                    </span>
-
-                    <form th:if="${client.rol.name() == 'NO_REGISTRAT' && currentUser.rol.name() != 'CLIENT'}" 
-                        th:action="@{/agent/clients/validar}" 
+                    <form th:if="${client.rol.equals(T(cat.copernic.demo.entities.Usuari$Rol).NO_REGISTRAT)}" th:action="@{/agent/clients/validar}" 
                         method="post" style="display:inline;">
-                        
+        
                         <input type="hidden" name="dni" th:value="${client.dni}">
-                        <button type="submit" class="btn-validate">Validar</button>
+        
+                        <button type="submit" class="btn-validate">
+                            Validar
+                        </button>
                     </form>
+                         <span th:if="${client.rol.equals(T(cat.copernic.demo.entities.Usuari$Rol).CLIENT)}" class="badge-validated" style="color: green;">
+                                ✅ Validat
+                         </span>
                     
-                    <button type="button" class="btn-view-details"
+                    <button type="button" class="btn-detalls"
                             th:data-dni="${client.dni}" 
                             th:data-nom="${client.nom}" 
                             th:data-email="${client.email}" 

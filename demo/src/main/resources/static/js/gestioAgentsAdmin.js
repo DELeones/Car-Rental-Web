@@ -1,91 +1,105 @@
 document.addEventListener('DOMContentLoaded', function() {
 
-    //--------------------------------- FORMULARI AFEGIR AGENT ---------------------------------
+    // ========= MOSTRAR / OCULTAR FORMULARI NOU AGENT =========
     const toggleAddBtn = document.getElementById('toggleAddAgent');
     const newAgentCard = document.getElementById('newAgentCard');
+
+    // ========= OBRIR FORMULARI SI HI HA ERROR DEL SERVIDOR =========
     const openFlag = document.getElementById('formulariObertFlag');
 
-    //----------- MOSTRAR FORMULARI SI VE DEL SERVIDOR AMB FLAG O BOTO -----------
     if (openFlag && openFlag.dataset.open === 'true') {
         newAgentCard.style.display = 'block';
         toggleAddBtn.textContent = 'Ocultar Formulari';
     }
 
-    //----------- TOGGLE FORMULARI AMB BOTO -----------
-    if(toggleAddBtn) {
-        toggleAddBtn.addEventListener('click', function() {
-            if (newAgentCard.style.display !== 'block') {
-                newAgentCard.style.display = 'block';
-                this.textContent = 'Ocultar Formulari';
-            } else {
-                newAgentCard.style.display = 'none';
-                this.textContent = 'Afegir Agent';
-            }
-        });
-    }
 
-    //--------------------------------- MODALS EDITAR I ELIMINAR AGENT ---------------------------------
+    toggleAddBtn.addEventListener('click', function() {
+        if (newAgentCard.style.display !== 'block') {
+            newAgentCard.style.display = 'block';
+            this.textContent = 'Ocultar Formulari';
+        } else {
+            newAgentCard.style.display = 'none';
+            this.textContent = 'Afegir Agent';
+        }
+    });
+
+    // ========= MODAL ELIMINAR AGENT =========
+    const deleteModal = document.getElementById('deleteAgentModal');
+    const deleteClose = deleteModal.querySelector('.close');
+    const deleteCancel = deleteModal.querySelector('.btn-cancel');
+    const deleteInfo = document.getElementById('modalAgentInfo');
+    const deleteDniInput = document.getElementById('modalDniInput');
+
     document.querySelector('.agent-list-container').addEventListener('click', function(e) {
-        const btn = e.target.closest('button');
-        if(!btn) return;
+        if (e.target.classList.contains('btn-delete')) {
+            const card = e.target.closest('.agent-card');
+            const dni = card.querySelector('li:nth-child(1)').textContent.split(': ')[1];
+            const nom = card.querySelector('h2.agent-name').textContent;
+            const email = card.querySelector('li:nth-child(2)').textContent.split(': ')[1];
 
-        //----------- MODAL ELIMINAR -----------
-        if (btn.classList.contains('btn-delete')) {
-            const dni = btn.getAttribute('data-dni');
-            const nom = btn.getAttribute('data-nom');
-            const email = btn.getAttribute('data-email');
-            document.getElementById('modalAgentInfo').textContent = `Estàs segur de voler eliminar l'agent ${nom} amb DNI ${dni} i email ${email}?`;
-            document.getElementById('modalDniInput').value = dni;
-            document.getElementById('deleteAgentModal').style.display = 'block';
+            deleteInfo.textContent = `Estàs segur de voler eliminar l'agent ${nom} amb DNI ${dni} i email ${email}?`;
+            deleteDniInput.value = dni;
+            deleteModal.style.display = 'block';
         }
+    });
 
-        //----------- MODAL EDITAR -----------
-        if (btn.classList.contains('btn-edit')) {
-            const rol = btn.getAttribute('data-rol');
+    deleteClose.addEventListener('click', () => deleteModal.style.display = 'none');
+    deleteCancel.addEventListener('click', () => deleteModal.style.display = 'none');
+    window.addEventListener('click', (e) => { if (e.target === deleteModal) deleteModal.style.display = 'none'; });
 
-            //----------- OMPLIR CAMPS DEL MODAL AMB DADES DE L'AGENT -----------
-            document.getElementById('editDniInput').value = btn.getAttribute('data-dni');
-            document.getElementById('editNomInput').value = btn.getAttribute('data-nom');
-            document.getElementById('editEmailInput').value = btn.getAttribute('data-email');
-            document.getElementById('editPasswordInput').value = ""; 
+    // ========= MODAL EDITAR AGENT =========
+    const editModal = document.getElementById('editAgentModal');
+    const editClose = editModal.querySelector('.close');
 
-            //----------- OMPLIR SELECT O INPUT READONLY SEGONS ROL -----------
-            const selectRol = document.getElementById('editRolInputModal');
-            if (selectRol) selectRol.value = rol;
+    document.querySelector('.agent-list-container').addEventListener('click', function(e) {
+        if (e.target.classList.contains('btn-edit')) {
+            const card = e.target.closest('.agent-card');
+            const dni = card.querySelector('li:nth-child(1)').textContent.split(': ')[1];
+            const nom = card.querySelector('h2.agent-name').textContent;
+            const email = card.querySelector('li:nth-child(2)').textContent.split(': ')[1];
+            const rol = card.querySelector('li:nth-child(3)').textContent.split(': ')[1];
 
-            //----------- PER A USUARIS NO ADMIN, FER EL CAMP DE ROL READONLY -----------
-            const inputRol = document.getElementById('editRolInputReadOnly');
-            if (inputRol) inputRol.value = rol;
-            
-            document.getElementById('editAgentModal').style.display = 'block';
+            document.getElementById('editDniInput').value = dni;
+            document.getElementById('editNomInput').value = nom;
+            document.getElementById('editEmailInput').value = email;
+            document.getElementById('editRolInputModal').value = rol;
+
+            editModal.style.display = 'block';
         }
+    });
 
-        //----------- MODAL VEURE DETALLS -----------
-        if (btn.classList.contains('btn-view-details')) {
-            const content = document.getElementById('agentDetailsContent');
+    editClose.addEventListener('click', () => editModal.style.display = 'none');
+    window.addEventListener('click', (e) => { if (e.target === editModal) editModal.style.display = 'none'; });
 
-            //----------- OMPLIR CONTINGUT DEL MODAL AMB DADES DE L'AGENT -----------
-            content.innerHTML = `
-                <p><strong>DNI:</strong> ${btn.getAttribute('data-dni')}</p>
-                <p><strong>Nom:</strong> ${btn.getAttribute('data-nom')}</p>
-                <p><strong>Email:</strong> ${btn.getAttribute('data-email')}</p>
-                <p><strong>Rol:</strong> ${btn.getAttribute('data-rol')}</p>
-                <p><strong>Localització:</strong> ${btn.getAttribute('data-loc')}</p>
+    // ========= MODAL VEURE DETALLS AGENT =========
+    const viewModal = document.getElementById('viewAgentModal');
+    const viewClose = viewModal.querySelector('.close');
+    const viewCancel = viewModal.querySelector('.btn-cancel');
+    const detailsContent = document.getElementById('agentDetailsContent');
+
+    document.querySelector('.agent-list-container').addEventListener('click', function(e) {
+        if (e.target.classList.contains('btn-view-details')) {
+            const card = e.target.closest('.agent-card');
+            const dni = card.querySelector('li:nth-child(1)').textContent.split(': ')[1];
+            const nom = card.querySelector('h2.agent-name').textContent;
+            const email = card.querySelector('li:nth-child(2)').textContent.split(': ')[1];
+            const rol = card.querySelector('li:nth-child(3)').textContent.split(': ')[1];
+            const localitzacio = card.querySelector('li:nth-child(4)').textContent.split(': ')[1];
+
+            detailsContent.innerHTML = `
+                <p><strong>DNI:</strong> ${dni}</p>
+                <p><strong>Nom:</strong> ${nom}</p>
+                <p><strong>Email:</strong> ${email}</p>
+                <p><strong>Rol:</strong> ${rol}</p>
+                <p><strong>Localització:</strong> ${localitzacio}</p>
             `;
-            document.getElementById('viewAgentModal').style.display = 'block';A
+
+            viewModal.style.display = 'block';
         }
     });
 
-    //--------------------------------- CERRAR MODALES ---------------------------------
-    document.querySelectorAll('.modal .close, .modal .btn-cancel').forEach(btn => {
-        btn.addEventListener('click', () => {
-            btn.closest('.modal').style.display = 'none';
-        });
-    });
-
-    //--------------------------------- CERRAR MODALES AL HACER CLICK FUERA ---------------------------------
-    window.addEventListener('click', (e) => {
-        if (e.target.classList.contains('modal')) e.target.style.display = 'none';
-    });
+    viewClose.addEventListener('click', () => viewModal.style.display = 'none');
+    viewCancel.addEventListener('click', () => viewModal.style.display = 'none');
+    window.addEventListener('click', (e) => { if (e.target === viewModal) viewModal.style.display = 'none'; });
 
 });

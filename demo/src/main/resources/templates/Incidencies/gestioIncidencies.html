@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <title>Nothingan Pri - Gestió d'Incidències</title>
-    <link rel="stylesheet" th:href="@{/css/vehicles/vehicles.css}">
+    <link rel="stylesheet" th:href="@{/vehicles/vehicles.css}">
     <style>
         .incidencia-card {
             background-color: #d9e2d5 !important;
@@ -22,16 +22,32 @@
     </style>
 </head>
 <body>
-    <!-------------------------------- CAPÇALERA --------------------------------> 
-    <header th:replace="~{layout/header :: capcalera}"></header>
 
+<header class="main-header">
+    <div class="top-row">
+        <div class="app-title">
+                <a th:href="@{/}" class="home-link">Nothingan Pri</a>
+        </div>
+        <div class="user-profile">
+            <span>Nom Admin</span>
+            <i>👤</i>
+        </div>
+    </div>
 
-<!-------------------------------- MODAL CREAR INCIDÈNCIA -------------------------------->
+    <nav class="nav-links-secondary">
+        <a href="/validarClients">Validar Clients</a>
+        <a href="/gestioAgents">Gestió d'Agents</a>
+        <a href="/incidencies/gestio" aria-current="page">Gestió Incidències</a>
+        <a href="/gestioReserves">Gestió Reserves</a>
+        <a th:href="@{/gestioVehicles}">Gestió Vehicles</a>
+        <a th:href="@{/localitzacions/gestio}">Gestió Localitzacions</a>
+    </nav>
+</header>
+
+<!-- Barra de cerca -->
 <div class="search-bar-container">
     <form th:action="@{/incidencies/gestio}" method="get" class="filter-form">
-        
-        <!---------- FILTRE LOCALITZACIÓ ADMIN ----------->
-        <select name="localitzacioId" th:if="${currentUser.rol.name() == 'ADMIN'}">
+        <select name="localitzacioId">
             <option value="">Totes les localitzacions</option>
             <th:block th:each="l : ${localitzacions}">
                 <option th:value="${l.codiPostal}" 

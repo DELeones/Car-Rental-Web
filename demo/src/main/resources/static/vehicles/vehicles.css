@@ -55,17 +55,6 @@ body {
 .app-title {
     font-size: 1.4em;
     font-weight: bold;
-    text-decoration: none;
-    color: #fff;
-    background-color: #0000001b;
-    padding: 0.5rem 1rem;
-    display: inline-block;
-    border-radius: 4px;
-    transition: background-color 0.3s;
-}
-
-.app-title:hover {
-    background-color: #222222;
 }
 
 .user-profile {

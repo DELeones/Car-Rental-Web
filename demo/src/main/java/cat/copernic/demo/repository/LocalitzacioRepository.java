@@ -9,5 +9,5 @@ import org.springframework.stereotype.Repository;
 public interface LocalitzacioRepository extends JpaRepository<Localitzacio, String> {
     boolean existsByCodiPostal(String codiPostal);
     boolean existsByAgent(Agent agent); 
-    Localitzacio findByAgent(Agent actual);
+    Localitzacio findByAgent(Agent agent);
 }

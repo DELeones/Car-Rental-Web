@@ -8,9 +8,28 @@
 </head>
 
 <body>
-    
-    <!------------------------- HEADER ------------------------->
-    <header th:replace="~{layout/header :: capcalera}"></header>
+
+    <!-- CAPÇALERA -->
+    <header class="main-header">
+        <div class="top-row">
+            <div class="app-title">
+                <a th:href="@{/}" class="home-link">Nothingan Pri</a>
+            </div>
+            <div class="user-profile">
+                <span>Nom Admin</span>
+                <i class="fas fa-user-circle">👤</i>
+            </div>
+        </div>
+        
+        <nav class="nav-links-secondary">
+            <a th:href="@{/validarClients}">Validar Clients</a>
+            <a th:href="@{/gestioAgents}">Gestió d'Agents</a> 
+            <a th:href="@{/incidencies/gestio}">Gestió Incidències</a>
+            <a th:href="@{/gestioReserves}" style="background-color: #555;">Gestió Reserves</a>
+            <a th:href="@{/gestioVehicles}">Gestió Vehicles</a>
+            <a th:href="@{/localitzacions/gestio}">Gestió Localitzacions</a>
+        </nav>
+    </header>
 
     <!-- CONTINGUT PRINCIPAL -->
     <main class="admin-content-container">

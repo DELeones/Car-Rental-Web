@@ -2,14 +2,9 @@ package cat.copernic.demo.controller;
 
 import cat.copernic.demo.entities.Agent;
 import cat.copernic.demo.entities.Localitzacio;
-import cat.copernic.demo.entities.Usuari;
 import cat.copernic.demo.repository.AgentRepository;
 import cat.copernic.demo.repository.LocalitzacioRepository;
 import cat.copernic.demo.service.LocalitzacioService;
-import cat.copernic.demo.service.UsuariService;
-
-import java.util.List;
-
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
@@ -19,13 +14,11 @@ import org.springframework.web.bind.annotation.*;
 public class LocalitzacioController {
 
     private final LocalitzacioService localitzacioService;
-    private final UsuariService usuariService;
     private final AgentRepository agentRepository;
     private final LocalitzacioRepository localitzacioRepository;
 
-    public LocalitzacioController(LocalitzacioService localitzacioService, UsuariService usuariService, AgentRepository agentRepository, LocalitzacioRepository localitzacioRepository) {
+    public LocalitzacioController(LocalitzacioService localitzacioService, AgentRepository agentRepository, LocalitzacioRepository localitzacioRepository) {
         this.localitzacioService = localitzacioService;
-        this.usuariService = usuariService;
         this.agentRepository = agentRepository;
         this.localitzacioRepository = localitzacioRepository;
     }
@@ -83,27 +76,5 @@ public class LocalitzacioController {
     public String eliminarLocalitzacio(@PathVariable String codiPostal) {
         localitzacioService.eliminarPerCodiPostal(codiPostal);
         return "redirect:/localitzacions/gestio";
-    }
-
-    //----------------------------------- MOSTRA GESTIÓ LOCALITZACIONS -----------------------------------
-    @GetMapping("/gestioLocalitzacions")
-    public String mostrarLocalitzacions(Model model) {
-        Usuari actual = usuariService.getCurrentUser();
-        model.addAttribute("currentUser", actual);
-        
-        // Filtrar localitzacions segons el rol de l'usuari
-        List<Localitzacio> filtrades;
-        
-        if (actual.getRol().name().equals("ADMIN")) {
-            filtrades = localitzacioService.llistarTotes(); // Mostrem totes les localitzacions per a l'ADMIN
-        } 
-        else {
-            // Busquem la localització associada a l'agent actual
-            Localitzacio loc = localitzacioRepository.findByAgent((Agent) actual);
-            filtrades = (loc != null) ? List.of(loc) : List.of();
-        }
-        
-        model.addAttribute("localitzacions", filtrades);
-        return "Localitzacio/GestioLocalitzacions";
     }
 }

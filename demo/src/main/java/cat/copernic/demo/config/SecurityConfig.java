@@ -5,10 +5,11 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.web.SecurityFilterChain;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
-import org.springframework.security.crypto.password.PasswordEncoder;
 
 import cat.copernic.demo.service.UsuariDetailsService;
+
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 @Configuration
 public class SecurityConfig {
@@ -19,65 +20,45 @@ public class SecurityConfig {
     //---------------------------- PASSWORD ENCODER ----------------------------
     // Bean per codificar contrasenyes amb BCrypt
     @Bean
-    public PasswordEncoder passwordEncoder() {
+    public PasswordEncoder passwordEncoder() { // Ha de coincidir amb el que fas servir al registre
         return new BCryptPasswordEncoder();
     }
+
 
     //---------------------------- CONFIGURACIÓ DE SEGURETAT ----------------------------
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
 
         http
-            //---------------------------- CSRF ----------------------------
-            // Desactivem CSRF només per facilitar proves (NO definitiu)
-            .csrf(csrf -> csrf.disable())
+            .csrf(csrf -> csrf.disable()) // Desactivem CSRF només per facilitar proves (NO definitiu)
 
             //---------------------------- AUTORITZACIÓ DE RUTES ----------------------------
             .authorizeHttpRequests(auth -> auth
-                // ---------- RUTES PÚBLIQUES (Afegim tots els passos del registre) ----------
+                
+                // Recursos estàtics i pàgines públiques
                 .requestMatchers(
-                    "/registre", 
-                    "/validar-primer-pas", 
-                    "/infoRegistre/**", 
-                    "/finalitzarRegistre", 
-                    "/esperaValidacio",
-                    "/login", 
-                    "/error",
-                    "/"
-        
+                        "/registre",
+                        "/login",
+                        "/css/**",
+                        "/js/**",
+                        "/img/**"
                 ).permitAll()
 
-                .requestMatchers("/css/**", "/js/**", "/img/**").permitAll()
-                // ---------- RUTES DE CLIENTS ----------
-                // Això permet l'accés tant a la llista com a qualsevol sub-ruta
-                .requestMatchers("/validarClients", "/validarClients/**").hasAnyRole("CLIENT", "AGENT", "ADMIN")
-
-                // ---------- RUTES D'AGENTS ----------
-                // Permeto que AGENT i ADMIN entrin a la gestió d'agents
-                .requestMatchers("/gestioAgents/**").hasAnyRole("AGENT", "ADMIN")
-
-                // ---------- RUTES OPERATIVES (FLOTA I LOGÍSTICA) ----------
-                .requestMatchers("/incidencies/**", "/gestioVehicles/**", "/localitzacions/**").hasAnyRole("AGENT", "ADMIN")
-
-                // ---------- RUTA DE RESERVES ----------
-                .requestMatchers("/gestioReserves/**").hasAnyRole("CLIENT", "AGENT", "ADMIN")
-                .requestMatchers("/reserves/confirmar").authenticated()
-
-                // ---------- RESTA DE RUTES ----------
-                .anyRequest().authenticated()
+                // Qualsevol altra ruta també permesa (temporal)
+                .anyRequest().permitAll()
             )
 
             //---------------------------- LOGIN AMB FORMULARI ----------------------------
             .formLogin(form -> form
-
+                
                 // Ruta de la pàgina de login (GET)
                 .loginPage("/login")
-                
+
                 // Ruta on Spring Security processa el login (POST)
                 .loginProcessingUrl("/login")
 
-                // Redirecció després de login correcte
-                .defaultSuccessUrl("/", true)
+                    // Redirecció després de login correcte (temporal)
+                .defaultSuccessUrl("/home-temp", true)
 
                 // Redirecció si el login falla
                 .failureUrl("/login?error=true")
@@ -86,19 +67,14 @@ public class SecurityConfig {
                 .permitAll()
             )
 
-            //---------------------------- LOGOUT ----------------------------
+            //---------------------------- LOGOUT (TEMPORAL) ----------------------------
             .logout(logout -> logout
                 .logoutUrl("/logout")
                 .logoutSuccessUrl("/login?logout=true")
             )
 
-            //---------------------------- PÀGINA D'ERROR 403 ----------------------------
-            .exceptionHandling(exception -> exception
-                .accessDeniedPage("/error-403")
-            )
-
-            //---------------------------- SERVEI D'USUARIS ----------------------------
-            // Spring Security utilitzarà UsuariDetailsService per autenticar
+            //---------------------------- ASSIGNEM EL SERVEI D'USUARIS ----------------------------
+            // Ara Spring Security utilitzarà el teu UsuariDetailsService per autenticar
             .userDetailsService(usuariDetailsService);
 
         return http.build();

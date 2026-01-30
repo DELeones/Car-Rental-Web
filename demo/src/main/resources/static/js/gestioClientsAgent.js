@@ -61,39 +61,81 @@ window.addEventListener('click', (event) => {
     }
 });
 
-document.addEventListener('DOMContentLoaded', function() {
-    // 1. Delegació d'esdeveniments (més segur si la llista canvia)
-    const listContainer = document.querySelector('.agent-list-container');
-    
-    if (listContainer) {
-        listContainer.addEventListener('click', function(e) {
-            const btn = e.target.closest('button');
-            if (!btn) return;
 
-            // LÒGICA EDITAR
-            if (btn.classList.contains('btn-edit')) {
-                // Jo omplo els camps bàsics
-                document.getElementById('editDniInput').value = btn.getAttribute('data-dni') || '';
-                document.getElementById('editNomInput').value = btn.getAttribute('data-nom') || '';
-                document.getElementById('editEmailInput').value = btn.getAttribute('data-email') || '';
-                
-                // Jo omplo els camps específics de client (si existeixen al teu modal de Clients)
-                const tel = document.getElementById('editTelefonInput');
-                if(tel) tel.value = btn.getAttribute('data-telefon') || '';
-                
-                const adr = document.getElementById('editAdrecaInput');
-                if(adr) adr.value = btn.getAttribute('data-adreca') || '';
+document.addEventListener("DOMContentLoaded", function() {
+    // 1. Identificació de les dues modals independents
+    const detailsModal = document.getElementById('viewAgentModal'); 
+    const editModal = document.getElementById('editAgentModal');
 
-                document.getElementById('editAgentModal').style.display = 'block';
+    // 2. Lògica per a la Modal de VEURE DETALLS
+    document.querySelectorAll('.btn-detalls').forEach(button => {
+        button.addEventListener('click', function(e) {
+            e.preventDefault();
+            
+            // CORRECCIÓ: IDs idèntics al HTML (detalls...) i ús de .value per a inputs
+            document.getElementById('detallsDni').value = this.dataset.dni || '';
+            document.getElementById('detallsNom').value = this.dataset.nom || '';
+            document.getElementById('detallsEmail').value = this.dataset.email || '';
+            document.getElementById('detallsTelefon').value = this.dataset.telefon || '';
+            document.getElementById('detallsAdreca').value = this.dataset.adreca || '';
+            document.getElementById('detallsTargetaCredit').value = this.dataset.targetaCredit || '';
+            document.getElementById('detallsTipusLlicencia').value = this.dataset.tipusLlicencia || '';
+            document.getElementById('detallsCaducitatDNI').value = this.dataset.caducitatDni || '';
+            document.getElementById('detallsCaducitatLlicencia').value = this.dataset.caducitatLlicencia || '';
+
+            // Mostrem la modal específica de detalls
+            if (detailsModal) {
+                detailsModal.style.display = 'block';
             }
         });
-    }
+    });
 
-    // 2. Tancar modals (per a tots els modals de la pàgina)
-    document.querySelectorAll('.modal .close, .modal .btn-cancel').forEach(btn => {
-        btn.addEventListener('click', () => {
-            const modal = btn.closest('.modal');
-            if (modal) modal.style.display = 'none';
+    // 3. Lògica per a la Modal d'EDITAR
+    document.querySelectorAll('.btn-edit').forEach(button => {
+        button.addEventListener('click', function(e) {
+            e.preventDefault();
+
+            document.getElementById('editDniInput').value = this.dataset.dni || '';
+            document.getElementById('editNomInput').value = this.dataset.nom || '';
+            document.getElementById('editEmailInput').value = this.dataset.email || '';
+            document.getElementById('editTelefonInput').value = this.dataset.telefon || '';
+            document.getElementById('editAdrecaInput').value = this.dataset.adreca || '';
+            document.getElementById('editTargetaCredit').value = this.dataset.targetaCredit || '';
+            document.getElementById('editCaducitatDNI').value = this.dataset.caducitatDni || '';
+            document.getElementById('editCaducitatLlicencia').value = this.dataset.caducitatLlicencia || '';
+            document.getElementById('tipusLlicenciaSelect').value = this.dataset.tipusLlicencia || '';
+
+            if (editModal) {
+                editModal.style.display = 'block';
+            }
         });
     });
+
+    // 4. Gestió de tancaments
+    
+    // CORRECCIÓ: Afegim selector per a la "X" i el botó "Tancar" de la modal de detalls
+    const closeButtonsDetalls = detailsModal ? detailsModal.querySelectorAll('.close, .btn-cancel') : [];
+    closeButtonsDetalls.forEach(btn => {
+        btn.addEventListener('click', function() {
+            detailsModal.style.display = 'none';
+        });
+    });
+
+    // Tancar la d'editar
+    const closeButtonsEdit = editModal ? editModal.querySelectorAll('.close, .btn-cancel') : [];
+    closeButtonsEdit.forEach(btn => {
+        btn.addEventListener('click', function() {
+            editModal.style.display = 'none';
+        });
+    });
+
+    // Tancar en fer clic fora
+    window.onclick = function(event) {
+        if (event.target == detailsModal) {
+            detailsModal.style.display = "none";
+        }
+        if (event.target == editModal) {
+            editModal.style.display = "none";
+        }
+    };
 });

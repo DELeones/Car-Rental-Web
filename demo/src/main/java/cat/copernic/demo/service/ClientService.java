@@ -9,11 +9,8 @@ import cat.copernic.demo.repository.ReservaRepository;
 import cat.copernic.demo.repository.UsuariRepository;
 import cat.copernic.demo.repository.VehicleRepository;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-//import org.springframework.http.converter.xml.SourceHttpMessageConverter;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
-//import java.nio.channels.Pipe.SourceChannel;
 import java.util.List;
 import java.util.Optional;
 
@@ -77,8 +74,6 @@ public class ClientService {
     }*/
 
     public Optional<String> saveClient(Client client) {
-        System.out.println("CLIENTE DNI:");
-        System.out.println(client.getDni());
 
         if (client.getFoto() == null) {
             client.setFoto(new byte[0]);
@@ -142,54 +137,18 @@ public class ClientService {
     }
 
     //Aquesta funcio es cridada en el moment de validar un client des de l'AgentController
-    @Transactional // Important per assegurar que tot es fa en la mateixa transacció
     public void validarClient(String dni) {
-        System.out.println("HE ENTRAT A LA ESPERA DE VALIDAR");
-
         usuariRepository.findByDni(dni).ifPresent(usuari -> {
-            
-            // 1. Actualitzo el rol a l'objecte Usuari existent
-            usuari.setRol(Usuari.Rol.CLIENT);
-            usuariRepository.save(usuari); 
-            System.out.println("ROL CANVIAT I USUARI ACTUALITZAT");
-
-            // 2. Comprovo si ja existeix la fila a la taula 'client' per evitar errors
-            boolean existeixClient = clientRepository.existsById(dni);
-
-            if (!existeixClient) {
-                // 3. EN LLOC DE FER 'new Client()', INSERTO EL REGISTRE DIRECTAMENT VIA SQL
-                // Això enganya a Hibernate i crea la relació a la BD sense duplicar objectes en memòria
-                clientRepository.promocionarUsuariAClient(dni);
-                System.out.println("FILA INSERIDA A LA TAULA CLIENT VIA SQL");
-            } else {
-                System.out.println("EL CLIENT JA EXISTIA A LA TAULA, NO FAIG RES");
-            }
-        });
-    }
-
-/*public void validarClient(String dni) {
-        System.out.println("HE ENTRADO A LA ESPERA DE VALIDAR");
-
-        usuariRepository.findByDni(dni).ifPresent(usuari -> {
-           
             // 1. Assignem rol de CLIENT ja registrat
             usuari.setRol(Usuari.Rol.CLIENT);
-            System.out.println("ROL CANVIAT A CLIENT");
-
             usuariRepository.save(usuari);
-            System.out.println("GUARDAT A USUARI");
-
+            
             // 3. Guardamos
             Client client = new Client();
-            System.out.println("CLIENTE CREADO");
-
             client.setDni(usuari.getDni());
-            System.out.println("CLIENTE OBTENIDO");
-
             saveClient(client);
-            System.out.println("CLIENTE GUARDAO");
         });
-    }*/
+}
 
     public void eliminarClient(String dni) {
         // Buscamos si existe antes de borrar

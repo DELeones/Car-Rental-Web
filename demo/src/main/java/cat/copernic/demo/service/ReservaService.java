@@ -7,27 +7,23 @@ import org.springframework.transaction.annotation.Transactional;
 
 import cat.copernic.demo.entities.Client;
 import cat.copernic.demo.entities.Reserva;
-import cat.copernic.demo.entities.Usuari;
 import cat.copernic.demo.entities.Vehicle;
 import cat.copernic.demo.repository.ClientRepository;
 import cat.copernic.demo.repository.ReservaRepository;
-import cat.copernic.demo.repository.UsuariRepository;
 import cat.copernic.demo.repository.VehicleRepository;
 
 @Service
 public class ReservaService {
-
-    private final UsuariRepository usuariRepository;
+    
     private final ReservaRepository reservaRepository;
     private final ClientRepository clientRepository;
     private final VehicleRepository vehicleRepository;
     
 
-    public ReservaService(ReservaRepository reservaRepository, ClientRepository clientRepository, VehicleRepository vehicleRepository, UsuariRepository usuariRepository) {
+    public ReservaService(ReservaRepository reservaRepository, ClientRepository clientRepository, VehicleRepository vehicleRepository) {
         this.reservaRepository = reservaRepository;
         this.clientRepository = clientRepository;
         this.vehicleRepository = vehicleRepository;
-        this.usuariRepository = usuariRepository;
     }
 
     public List<Reserva> findAll() {
@@ -94,33 +90,29 @@ public class ReservaService {
      * @param reserva
      * @return
      */
-    public void crearReserva(Reserva reserva, String identificadorUsuario) {
-        Client client = clientRepository.findByEmail(identificadorUsuario); 
-        
+    public void crearReserva(Reserva reserva, String emailClient) {
+        // Busco al cliente manualmente por el email recibido
+        Client client = clientRepository.findByEmail(emailClient);
         if (client == null) {
-            // 1. Busco el objeto Usuari para obtener el DNI y los datos base
-            // (Asumo que tienes un usuariRepository o similar)
-            Usuari usuari = usuariRepository.findByEmail(identificadorUsuario).orElse(null);
-
-            if (usuari == null) {
-                throw new RuntimeException("Error: Usuari no trobat a la base de dades");
-            }
-
-
-            // 2. Creo el cliente asignando el ID (DNI) manualmente
-            client = new Client();
-            client.setDni(usuari.getDni()); // Aquí le pasas el ID que falta
-            client.setEmail(usuari.getEmail());
-            client.setNom(usuari.getNom());
-            
-            clientRepository.save(client); 
+            throw new RuntimeException("Client no trobat amb l'email indicat");
         }
 
-        // 3. Busco el vehículo
+        // Busco el vehículo para asegurar que existe y traer sus datos
         Vehicle vehicle = vehicleRepository.findByMatricula(reserva.getVehicle().getMatricula());
-        if (vehicle == null) throw new RuntimeException("Vehicle no trobat");
+        if (vehicle == null) {
+            throw new RuntimeException("Vehicle no trobat");
+        }
 
-        // 4. Asigno y guardo
+        // Valido solapamiento (lógica explicada antes)
+        boolean ocupado = reservaRepository.findAll().stream()
+            .filter(r -> r.getVehicle().getMatricula().equals(vehicle.getMatricula()) && !r.isAnulada())
+            .anyMatch(r -> (reserva.getDataInici().isBefore(r.getDataFi()) && reserva.getDataFi().isAfter(r.getDataInici())));
+
+        if (ocupado) {
+            throw new RuntimeException("El vehicle ja està ocupat en aquestes dates");
+        }
+
+        // Asigno las entidades y guardo
         reserva.setClient(client);
         reserva.setVehicle(vehicle);
         reservaRepository.save(reserva);

@@ -3,11 +3,30 @@
 <head>
     <meta charset="UTF-8">
     <title>Nothingan Pri - Gestió de Localitzacions</title>
-    <link rel="stylesheet" th:href="@{/css/vehicles/vehicles.css}">
+    <link rel="stylesheet" th:href="@{/vehicles/vehicles.css}">
 </head>
 <body>
-    <!-- =========        CAPÇALERA        ========= -->
-    <header th:replace="~{layout/header :: capcalera}"></header>
+
+<header class="main-header">
+    <div class="top-row">
+        <div class="app-title">
+                <a th:href="@{/}" class="home-link">Nothingan Pri</a>
+        </div>
+        <div class="user-profile">
+            <span>Nom Admin</span>
+            <i>👤</i>
+        </div>
+    </div>
+
+    <nav class="nav-links-secondary">
+        <a href="/validarClients">Validar Clients</a>
+        <a href="/gestioAgents">Gestió d'Agents</a>
+        <a href="/incidencies/gestio">Gestió Incidències</a>
+        <a href="/gestioReserves">Gestió Reserves</a>
+        <a th:href="@{/gestioVehicles}">Gestió Vehicles</a>
+        <a th:href="@{/localitzacions/gestio}" aria-current="page">Gestió Localitzacions</a>
+    </nav>
+</header>
 
 <!-- Filter/search bar -->
 <div class="search-bar-container">

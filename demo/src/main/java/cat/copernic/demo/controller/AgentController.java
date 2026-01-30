@@ -50,19 +50,17 @@ public class AgentController {
     // ------------------------ MOSTRAR LLISTAT D'AGENTS I FORMULARI D'AFEGIR AGENT ------------------------
     @GetMapping("/gestioAgents")
     public String showGestioAgentsAdmin(@RequestParam(required = false) String dni, Model model) {
-        Usuari user = usuariService.getCurrentUser();
-        model.addAttribute("currentUser", user);
 
         List<Agent> agents;
+
         if (dni == null || dni.isBlank()) {
             agents = agentService.findAllAgents();
-        } else {
+        } 
+        else {
             agents = agentService.findAgentsByDni(dni);
         }
 
-        // Aplico el filtre de seguretat abans d'enviar a la vista
-        model.addAttribute("agents", usuariService.filtrarAgentsPerRol(agents));
-        
+        model.addAttribute("agents", agents);
         model.addAttribute("localitzacions", localitzacioService.llistarTotes());
         model.addAttribute("agent", new Agent());
 
@@ -112,16 +110,8 @@ public class AgentController {
 
 
     // ------------------------ ELIMINAR UN AGENT ------------------------
-    // Modifico l'eliminar per evitar suïcidis de compte
     @PostMapping("/agents/eliminar")
-    public String eliminarAgent(@RequestParam String dni, RedirectAttributes flash) {
-        Usuari actual = usuariService.getCurrentUser();
-        
-        if (actual.getDni().equals(dni)) {
-            flash.addFlashAttribute("error", "No et pots eliminar a tu mateix!");
-            return "redirect:/gestioAgents";
-        }
-        
+    public String eliminarAgent(@RequestParam String dni) {
         agentService.deleteAgentByDni(dni);
         return "redirect:/gestioAgents";
     }
@@ -138,37 +128,24 @@ public class AgentController {
     // ------------------------ MOSTRAR LLISTAT DE CLIENTS PER VALIDAR ------------------------
     @GetMapping("/validarClients")
     public String showValidarClients(@RequestParam(required = false) String nom, 
-                                    @RequestParam(required = false) String email,
-                                    @RequestParam(required = false) String telefon,
-                                    Model model) {
+                                     @RequestParam(required = false) String email,
+                                     @RequestParam(required = false) String telefon,
+                                     Model model) {
+
         try {
-            Usuari user = usuariService.getCurrentUser();
-            model.addAttribute("currentUser", user);
-
-            List<Usuari> clients = new ArrayList<>();
-            
-            // Lógica de filtrado por rol
-            if (user.getRol() == Usuari.Rol.ADMIN || user.getRol() == Usuari.Rol.AGENT) {
-                // Ve todos según los filtros de búsqueda
-
-                clients = usuariService.buscarUsuarisFiltres(nom, email, telefon);
-            } else if (user.getRol() == Usuari.Rol.CLIENT) {
-                // Solo se ve a sí mismo
-                clients.add(user);
-            }
-
+            List<Usuari> clients = usuariService.buscarUsuarisFiltres(nom, email, telefon);
             model.addAttribute("clients", clients);
             model.addAttribute("clientNou", new Usuari());
-        } 
+        }
         catch (IllegalArgumentException e) {
             model.addAttribute("clients", new ArrayList<>());
             model.addAttribute("error", e.getMessage());
             model.addAttribute("clientNou", new Usuari());
         }
+
         return "Agent/ValidarClientsAgent"; 
     }
 
-    
 
     // ------------------------ AFEGIR UN CLIENT NOU ------------------------
     @PostMapping("/agent/clients/afegir")
@@ -190,20 +167,12 @@ public class AgentController {
     // ------------------------ EDITAR UN CLIENT EXISTENT ------------------------
     @PostMapping("/agent/clients/editarClient")
     public String editarClient(@ModelAttribute("client") Client client, RedirectAttributes flash) {
-        Usuari actual = usuariService.getCurrentUser();
-        
-        // Si es CLIENT, solo puede editarse a sí mismo
-        if (actual.getRol() == Usuari.Rol.CLIENT && !actual.getDni().equals(client.getDni())) {
-            flash.addFlashAttribute("error", "No tens permís per editar altres usuaris.");
-            return "redirect:/validarClients";
-        }
 
         try {
             clientService.updateClient(client.getDni(), client);
-            flash.addFlashAttribute("success", "Dades actualitzades.");
-        } 
-        catch (Exception e) {
-            flash.addFlashAttribute("error", "Error: " + e.getMessage());
+            flash.addFlashAttribute("success", "Client actualitzat correctament.");
+        } catch (Exception e) {
+            flash.addFlashAttribute("error", "Error en actualitzar el client: " + e.getMessage());
         }
 
         return "redirect:/validarClients";
