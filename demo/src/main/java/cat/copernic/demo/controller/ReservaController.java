@@ -1,6 +1,7 @@
 package cat.copernic.demo.controller;
 
 import java.security.Principal;
+
 import java.util.ArrayList;
 import java.util.List;
 import org.springframework.stereotype.Controller;
@@ -13,6 +14,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import cat.copernic.demo.entities.Client;
 import cat.copernic.demo.entities.Reserva;
+
 import cat.copernic.demo.entities.Vehicle;
 import cat.copernic.demo.repository.ClientRepository;
 import cat.copernic.demo.repository.ReservaRepository;
@@ -21,10 +23,6 @@ import cat.copernic.demo.service.ClientService;
 import cat.copernic.demo.service.ReservaService;
 import cat.copernic.demo.service.VehicleService;
 
-/**
- * Controlador encarregat de gestionar les operacions relacionades amb les reserves.
- * Permet la visualització, cerca, creació, edició i anul·lació de reserves des de la interfície d'administració.
- */
 @Controller
 public class ReservaController {
 
@@ -35,10 +33,8 @@ public class ReservaController {
     private final ClientService clientService;
     private final VehicleService vehicleService;
 
-    /**
-     * Constructor per a la injecció de dependències dels serveis i repositoris necessaris.
-     */
     public ReservaController(ReservaService reservaService, ClientService clientService, VehicleService vehicleService, ClientRepository clientRepository, VehicleRepository vehicleRepository, ReservaRepository reservaRepository) {
+                           
         this.reservaService = reservaService;
         this.clientService = clientService;
         this.vehicleService = vehicleService;
@@ -48,27 +44,25 @@ public class ReservaController {
     }
 
     /**
-     * Mostra la pàgina principal de gestió de reserves amb el llistat complet.
-     * 
-     * @param model Objecte per passar dades a la vista.
-     * @return El nom de la plantilla HTML per a la gestió de reserves.
+     * Mostra la pàgina de gestió de reserves
+     * @param model
+     * @return la vista de gestió de reserves
      */
     @GetMapping("/gestioReserves")
     public String mostrarReserves(Model model) {
+        
         model.addAttribute("reserves", reservaService.findAll());
         model.addAttribute("clients", clientService.obtenirTotsElsClients());
         model.addAttribute("vehicles", vehicleService.llistarVehicles());
-        return "Reserves/GestioReservesAdmin";
+        return "Reserves/GestioReservesAdmin";  // nombre del template sin .html
     }
-
     /**
-     * Filtra les reserves segons els paràmetres de cerca proporcionats (ID, email o matrícula).
-     * 
-     * @param idReserva Identificador de la reserva (opcional).
-     * @param emailClient Email del client associat (opcional).
-     * @param matriculaVehicle Matrícula del vehicle reservat (opcional).
-     * @param model Objecte per passar els resultats o errors a la vista.
-     * @return La vista de gestió amb els resultats filtrats.
+     * Correspon a la barra de cerca, filtra les reserves segons els paràmetres proporcionats
+     * @param idReserva
+     * @param emailClient
+     * @param matriculaVehicle
+     * @param model
+     * @return
      */
     @GetMapping("/gestioReserves/buscarReserves")
     public String mostrarReserves(
@@ -78,25 +72,25 @@ public class ReservaController {
             Model model) {
                    
          try {
-            List<Reserva> reservesFiltrades = reservaService.filtrarReserves(idReserva, emailClient, matriculaVehicle);
+             List<Reserva> reservesFiltrades = reservaService.filtrarReserves(idReserva, emailClient, matriculaVehicle);
             model.addAttribute("reserves", reservesFiltrades);
             model.addAttribute("novaReserva", new Reserva());
         }
         catch (IllegalArgumentException e) {
             model.addAttribute("reserves", new ArrayList<>());
             model.addAttribute("error", e.getMessage());
-            model.addAttribute("novaReserva", new Reserva());
+            model.addAttribute("novaReserva",new Reserva());
         }
 
         return "Reserves/GestioReservesAdmin";
     }
 
     /**
-     * Crea una nova reserva validant la identitat del client, la disponibilitat del vehicle i les dates.
      * 
-     * @param reserva Objecte reserva amb les dades del formulari.
-     * @param identificadorUsuario Email o identificador de l'usuari que realitza la reserva.
-     * @throws RuntimeException Si l'usuari no existeix, el vehicle no es troba o hi ha solapament de dates.
+     * @param reserva
+     * @param principal permet accedir a l'usuari autenticat
+     * @param model
+     * @return
      */
     public void crearReserva(Reserva reserva, String identificadorUsuario) {
         // Busco mi cliente en la base de datos usando el Principal
@@ -127,14 +121,6 @@ public class ReservaController {
         reservaRepository.save(reserva);
     }
 
-    /**
-     * Processa la confirmació d'una reserva des d'un formulari POST.
-     * 
-     * @param reserva L'objecte reserva vinculat al formulari.
-     * @param matricula La matrícula del vehicle seleccionat.
-     * @param principal L'usuari autenticat actualment.
-     * @return Redirecció a la pàgina de gestió de reserves.
-     */
     @PostMapping("/reserves/confirmar")
     public String confirmarReserva(@ModelAttribute Reserva reserva, 
                                 @RequestParam("matricula") String matricula, 
@@ -153,27 +139,12 @@ public class ReservaController {
         return "redirect:/gestioReserves";
     }
 
-    /**
-     * Actualitza les dades d'una reserva existent.
-     * 
-     * @param reserva L'objecte reserva amb les modificacions.
-     * @return Redirecció a la pàgina de gestió de reserves.
-     */
     @PostMapping("/reserves/editar")
     public String editarReserva(@ModelAttribute Reserva reserva) {
         reservaService.editarReserva(reserva);
-        return "redirect:/gestioReserves";
+        return "redirect:/gestioReserves"; // volver al listado
     }
 
-    /**
-     * Anul·la una reserva existent processant el motiu i el percentatge de retorn econòmic.
-     * 
-     * @param idReserva Identificador de la reserva a anul·lar.
-     * @param motiu Raó de l'anul·lació.
-     * @param percentatgeRetorn Quantitat a retornar al client.
-     * @param redirectAttributes Atributs per mostrar missatges de feedback (èxit/error).
-     * @return Redirecció a la pàgina de gestió de reserves.
-     */
     @PostMapping("/reserves/anular")
     public String anularReserva(
             @RequestParam Long idReserva,
